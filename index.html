@@ -47,13 +47,16 @@ nav button[aria-pressed=true]{border-color:#167359;color:#104735}
 nav button:hover{color:#167359}
 .price{font-size:16px}
 @media(max-width:620px){nav{gap:16px;font-size:14px}.price{font-size:14px}article{flex-wrap:wrap}.info{min-width:65%}.price{margin-left:42px;text-align:left}.price small,.price a{display:inline-block;margin-left:7px}}
+.event{background:#fff9ea;border-left:4px solid #de9a24}
+.event span{display:inline-block;background:#ffebba;color:#724209;padding:3px 7px;border-radius:5px;margin-right:8px;font-weight:700;font-size:12px}
+.event .price{color:#784910}
 </style>
 <header><div><i></i>Release Tracker<span>US / ENGLISH / USD</span></div></header>
 <main>
 <h1>TCG release calendar</h1>
 <nav aria-label="Release period"><button data-period="upcoming">Upcoming releases</button><button data-period="past">Past releases</button></nav>
-<div class="tools"><input type="search" aria-label="Search releases" placeholder="Search products or set codes" id="query"><select id="game" aria-label="Filter game"><option value="">All games</option></select><select id="month" aria-label="Month"></select><output aria-live="polite"></output></div>
-<p>US dates · English editions · USD. Estimated boxes use pack price × pack count. Reported prices come from retail listings. Coverage is partial.</p>
+<div class="tools"><input type="search" aria-label="Search releases" placeholder="Search sets, events or codes" id="query"><select id="kind" aria-label="Listing type"><option value="all">All listings</option><option value="event">Prereleases only</option><option value="product">Products only</option></select><select id="game" aria-label="Filter game"><option value="">All games</option></select><select id="month" aria-label="Month"></select><output aria-live="polite"></output></div>
+<p>US dates · English editions · USD. Estimated boxes use pack price × pack count. Reported prices come from retail listings. Prereleases show US event windows or announced start dates. Check local stores for sessions and entry fees. Coverage is partial.</p>
 <section id="weeks"></section>
 </main>
 <script>
@@ -232,6 +235,26 @@ const releases=[
 [20270604,'M','Kamigawa · Titanbreach',null,'Return to Kamigawa. Product lineup pending.','magic'],
 [20271001,'M','Zhalfir',null,'Magic expansion set on Zhalfir. Product lineup pending.','magic']
 ]
+// Event windows are inclusive. A missing end date means only the start is known.
+const events=[
+ [20261024,null,'P','Delta Reign','Prerelease','https://www.pokemon.com/us/pokemon-news/play-at-a-pokemon-tcg-mega-evolution-delta-reign-prerelease-event'],
+ [20261106,20261112,'M','Star Trek','Prerelease','https://wpn.wizards.com/en/event/prerelease-star-trek'],
+ [20261106,null,'U','Bleach · Thousand-Year Blood War Vol. 3','Prerelease',sources.ua34],
+ [20261204,null,'D','Ignition of X · BT-27','Prerelease','https://world.digimoncard.com/products/pack/ver27/'],
+ [20270115,null,'U','Gurren Lagann','Prerelease',sources.ua32],
+ [20270122,20270124,'Y','Immortal Phoenix','Premiere!','https://www.yugioh-card.com/en/events/core-booster-premiere/'],
+ [20270122,20270128,'R','Legacy','Pre-Rift',sources.riot],
+ [20270123,null,'P','Flowing Fists','Prerelease','https://www.collexstash.com/en/news/pokemon-flowing-fists-release-date-february-6-2027'],
+ [20270129,20270204,'M','Nauctis · The Sunken Realm','Prerelease','https://wpn.wizards.com/en/event/prerelease-nauctis-the-sunken-realm'],
+ [20270205,20270207,'F','Outbreak','Pre-release','https://cdn.fabtcg.com/uploads/2026/10/EN_OBK_sales-sheet-2.pdf#page=12'],
+ [20270226,null,'O','Come In, World · OP-19','Prerelease',sources.op],
+ [20270305,null,'D','Abyss of X · BT-28','Prerelease',sources.abyss],
+ [20270402,20270408,'M','Marvel · Darkhold Destiny','Prerelease','https://wpn.wizards.com/en/news/marvel-darkhold-destiny-dates-and-details'],
+ [20270423,20270429,'R','The Reckoning','Pre-Rift',sources.riot],
+ [20270514,20270520,'U','Mushoku Tensei · Jobless Reincarnation UA54BT','Release event',sources.ua27],
+ [20270611,20270617,'U','Arknights','Prerelease',sources.ua24]
+]
+const kind=document.querySelector('#kind')
 const game=document.querySelector('#game'), query=document.querySelector('#query')
 for(const [id,[name]] of Object.entries(games).sort((a,b)=>a[1][0].localeCompare(b[1][0]))) game.add(new Option(name,id))
 const picker=document.querySelector('#month')
@@ -259,12 +282,29 @@ function productRow([date,id,name,price,desc,source,packs,boxSource,box]){
  <div class="info"><em style="--color:${color}">${title}</em><b>${product}</b><small>${desc}</small>${detail}</div>
  <div class="price">${amount}<small>${label}</small><a href="${url}" target="_blank" rel="noopener">${link} ↗</a></div></article>`
 }
+function eventRow([date,id,name,,label,url,start,end]){
+ const [title,color]=games[id]
+ const format=d=>new Date(Math.floor(d/10000),Math.floor(d/100)%100-1,d%100).toLocaleDateString('en-US',{month:'short',day:'numeric'})
+ const range=end?format(start)+' – '+format(end):'Starts '+format(start)
+ const active=start<=today&&today<=(end||start)
+ return `<article class="event"><time>EVENT<strong>${date%100}</strong></time>
+ <div class="info"><em style="--color:${color}">${title}</em><b>${name}</b><span>${label}</span><small>${active?'Happening now':end?'Event window':'Opening date'}</small></div>
+ <div class="price">${range}<a href="${url}" target="_blank" rel="noopener">Event details ↗</a></div></article>`
+}
 function render(){
  const upcoming=period==='upcoming'
  tabs.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.period===period))
- const rows=releases.filter(([date,id,name,,desc])=>
-  (date%100?date>=today:date>=today-today%100)===upcoming && (!game.value||game.value===id) &&
-  [games[id][0],name,desc].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()))
+ const eventRows=events.map(([start,end,id,name,label,url])=>{
+  const date=start<today&&today<=end?today:start
+  return [date,id,name,null,label,url,start,end]
+ })
+ const eventSet=new Set(eventRows)
+ const listings=kind.value==='product'?releases:kind.value==='event'?eventRows:releases.concat(eventRows)
+ const rows=listings.filter(row=>{
+  const [date,id,name,,desc]=row
+  return (date%100?date>=today:date>=today-today%100)===upcoming && (!game.value||game.value===id) &&
+  [games[id][0],name,desc,eventSet.has(row)?'prerelease event':''].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())
+ })
   .sort((a,b)=>upcoming?a[0]-b[0]:b[0]-a[0])
  const monthKey=row=>Math.floor(row[0]/100)
  const months=[...new Set(rows.map(monthKey))]
@@ -288,7 +328,7 @@ function render(){
    const items=entries.filter(([date])=>date%100>=start&&date%100<=end)
    if(items.length || (picker.value&&!query.value&&!game.value&&(upcoming?m*100+end>=today:m*100+start<today))){
     const range=short+' '+start+(end===start?'':'–'+end)
-    groups.push(`<details open><summary>${range}<small>${items.length} listed</small></summary>${items.map(productRow).join('')||'<div class="empty">No releases recorded this week.</div>'}</details>`)
+    groups.push(`<details open><summary>${range}<small>${items.length} listed</small></summary>${items.map(row=>eventSet.has(row)?eventRow(row):productRow(row)).join('')||'<div class="empty">No matching listings this week.</div>'}</details>`)
    }
    start=end+1
   }
@@ -299,7 +339,7 @@ function render(){
  weeks.innerHTML=html||'<div class="empty">No '+period+' releases found. Try another game, search or tab.</div>'
 }
 tabs.forEach(btn=>btn.onclick=()=>{period=btn.dataset.period;picker.value='';render()})
-game.onchange=query.oninput=picker.onchange=render
+kind.onchange=game.onchange=query.oninput=picker.onchange=render
 function refreshDay(){
  const current=todayKey()
  if(current!==today){today=current;render()}
