@@ -1,0 +1,311 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release Tracker · English TCG calendar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f1;color:#192f30;font:15px system-ui,sans-serif}
+main,header div{width:min(1100px,92%);margin:auto}
+header{background:#123738;color:white}
+header div,nav,summary,article,.tools{display:flex;align-items:center;gap:14px}
+header div{height:70px;font-weight:750;font-size:19px;letter-spacing:-.6px}
+header span{margin-left:auto;font:12px monospace;color:#c2e9da;letter-spacing:1px}
+i{width:21px;height:28px;background:#ccf576;transform:rotate(12deg);box-shadow:-5px 3px #123738,-7px 4px #ccf576;border-radius:3px;margin-left:8px}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;margin:36px 0 18px;line-height:1.1}
+nav{gap:6px;flex-wrap:wrap}
+button,input,select{font:inherit;border:1px solid #ced8d2;padding:11px 16px;background:white;color:inherit;border-radius:9px;min-width:0}
+button,select,summary{cursor:pointer}
+button[aria-pressed=true]{background:#143d3c;color:white;border-color:#143d3c}
+.tools{margin:22px 0 10px;flex-wrap:wrap;gap:8px}
+input{width:270px}
+output{margin-left:auto;font-weight:600}
+p,small{color:#536765;line-height:1.5}
+p{font-size:13px;margin:8px 0 24px}
+details{background:white;border:1px solid #dae1db;border-radius:14px;margin-bottom:16px;overflow:hidden}
+summary{padding:16px 20px;font-weight:720;background:#e8efe9;list-style:none;font-size:18px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+'}details[open] summary:after{content:'−'}
+summary small{margin-left:auto;font-size:13px;font-weight:500}
+article{padding:17px 20px;border-top:1px solid #e6ebe7;gap:20px}
+time{width:48px;text-align:center;font-size:11px;letter-spacing:1px;color:#526761}
+time strong{display:block;font-size:23px;letter-spacing:-1px;color:#193738}
+.info{flex:1}
+b{font-size:17px;display:block;letter-spacing:-.3px;margin:3px 0}
+em{font:700 11px system-ui;letter-spacing:1px;text-transform:uppercase;color:var(--color)}
+.price{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.price small,a{display:block;font-size:12px;font-weight:500}
+a{color:#246965;text-underline-offset:3px;margin-top:5px}
+.empty{padding:16px 20px;color:#647570}
+main{padding-bottom:50px}
+@media(max-width:620px){article{gap:10px;padding:14px 10px;align-items:flex-start}time{width:32px}b{font-size:15px}header span{font-size:10px;letter-spacing:0}input,select{width:100%}output{margin:6px 0}summary{padding:14px;font-size:16px}button{padding:10px}small{font-size:12px}.price{font-size:14px}}
+h2{margin:30px 0 12px;font-size:25px;letter-spacing:-.8px}
+h2 span{font-size:14px;font-weight:500;color:#536765;margin-left:10px}
+nav{border-bottom:1px solid #cad7cf;gap:20px}
+nav button,nav button[aria-pressed=true]{border:0;border-bottom:3px solid transparent;background:transparent;color:#59716b;border-radius:0;padding:12px 0;font-weight:650}
+nav button[aria-pressed=true]{border-color:#167359;color:#104735}
+nav button:hover{color:#167359}
+.price{font-size:16px}
+@media(max-width:620px){nav{gap:16px;font-size:14px}.price{font-size:14px}article{flex-wrap:wrap}.info{min-width:65%}.price{margin-left:42px;text-align:left}.price small,.price a{display:inline-block;margin-left:7px}}
+</style>
+<header><div><i></i>Release Tracker<span>US / ENGLISH / USD</span></div></header>
+<main>
+<h1>TCG release calendar</h1>
+<nav aria-label="Release period"><button data-period="upcoming">Upcoming releases</button><button data-period="past">Past releases</button></nav>
+<div class="tools"><input type="search" aria-label="Search releases" placeholder="Search products or set codes" id="query"><select id="game" aria-label="Filter game"><option value="">All games</option></select><select id="month" aria-label="Month"></select><output aria-live="polite"></output></div>
+<p>US dates · English editions · USD. Estimated boxes use pack price × pack count. Reported prices come from retail listings. Coverage is partial.</p>
+<section id="weeks"></section>
+</main>
+<script>
+const sources={
+ digList:'https://world.digimoncard.com/products/',
+ recDeck:'https://www.valhallahobby.com/shop/?game=149&page_number=690',
+ ua:'https://www.unionarena-tcg.com/na/products/',
+ vg:'https://en.cf-vanguard.com/products/schedule/',
+ pal:'https://en.palworld-official-cardgame.com/products/',
+ riot:'https://playriftbound.com/en-us/news/announcements/products-and-sets-into-2027/',
+ rift:'https://www.asmodeena.com/ActiveCatalog.pdf#page=38',
+ legacy:'https://www.phdgames.com/2026/08/11/riftbound-tcg-legacy-uvs-games/',
+ champ:'https://tcgreleases.com/riftbound/sets/legacy-champion-decks/',
+ pg:'https://tcgreleases.com/riftbound/sets/proving-grounds-2nd-edition/',
+ rec:'https://valhallahobby.com/shop/?publisher=81',
+ gun:'https://www.gundam-gcg.com/en/products/list.php?subcategory=product&tag=BOOSTERPACK',
+ st15:'https://www.gundam-gcg.com/en/products/list.php?page=1&tag=STARTERDECK',
+ nar:'https://narutotcgcards.com/news/naruto-tcg-june-25-2027-release-date',
+ b32:'https://www.universetcg.com/products/dragon-ball-super-card-game-dbs-b32-booster-box-chromatic-ascension-english',
+ b33:'https://www.southernhobby.com/bandai-dragon-ball-super-card-game-masters-ultra-bout-6-ultimate-saiyan-power-b33-/p81306/',
+ east:'https://cardlandmarket.com/blogs/news/one-piece-eb-06-east-blue-release-date-price-preorder',
+ ua34:'https://www.unionarena-tcg.com/na/products/boosters/ex_blc-3.php',
+ ua33:'https://www.unionarena-tcg.com/na/products/boosters/mha-1.php',
+ ua32:'https://www.unionarena-tcg.com/na/products/boosters/ttg-1.php',
+ ua30:'https://www.unionarena-tcg.com/na/products/boosters/upd-1.php',
+ ua29:'https://www.unionarena-tcg.com/na/products/boosters/dgm-1.php',
+ ua28:'https://www.unionarena-tcg.com/na/products/boosters/mmm-1.php',
+ ua27:'https://www.unionarena-tcg.com/na/products/boosters/mst-1.php',
+ ua24:'https://www.unionarena-tcg.com/na/products/boosters/ark-1.php',
+ ua17:'https://www.unionarena-tcg.com/na/products/boosters/ex_opm.php',
+ story:'https://www.dbs-cardgame.com/fw/en/products/01_544.html',
+ magic:'https://magic.wizards.com/en/products',
+ nau:'https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm',
+ dig:'https://world.digimoncard.com/products/pack/ex-14/',
+ db:'https://www.dbs-cardgame.com/fw/en/products/',
+ phoenix:'https://www.yugioh-card.com/en/products/imph/',
+ hero:'https://www.yugioh-card.com/en/products/sdhf/',
+ pride:'https://www.yugioh-card.com/en/products/paso/',
+ flow:'https://www.pokeguardian.com/3456480_pokemon-tcg-mega-evolution-flowing-fists-revealed',
+ ink:'https://wiki.mushureport.com/wiki/Into_the_Inkdark_Booster',
+ op:'https://www.universetcg.com/blogs/news/one-piece-op-19-come-in-world-release-date-products',
+ fab:'https://www.phdgames.com/2026/11/09/flesh-and-blood-tcg-outbreak-legend-story-studios/',
+ min:'https://cdn.fabtcg.com/uploads/2026/10/EN_OBK_sales-sheet-2.pdf#page=16',
+ day:'https://dayonetcg.com/release-calendar/',
+ br:'https://www.princedist.com/products/flesh-and-blood-mastery-pack-brute-display-pre-order-subject-to-allocation',
+ abyss:'https://world.digimoncard.com/products/pack/ver28/',
+ maestros:'https://www.yugioh-card.com/en/products/mams/?ui=en',
+ decks:'https://tokyocardreport.com/articles/one-piece-st37-st38-alabasta-baroque-works-start-decks/',
+ nov:'https://www.breakinganalytics.com/release-calendar/november-2026/',
+ mtg:'https://magic.wizards.com/en/news/feature/collecting-star-trek',
+ kon:'https://www.yugioh-card.com/en/products/glvi/',
+ us:'https://animenewswire.com/news/one-piece-card-game-illustration-boxes-vol-9-and-10-hit-the-us/',
+ bandai:'https://pluggedinn.io/blog/tcg-release-dates-nov-dec-2026-one-piece-digimon-yu-gi-oh'
+}
+const games={
+ F:['Flesh and Blood','#85401d'],V:['Cardfight!! Vanguard','#43549e'],
+ R:['Riftbound','#136469'],A:['Palworld','#6242a4'],G:['Gundam','#235694'],N:['Naruto','#ac430a'],
+ Z:['Dragon Ball Super Masters','#85351e'],U:['Union Arena','#175e62'],
+ P:['Pokémon','#905600'],M:['Magic: The Gathering','#a04021'],L:['Disney Lorcana','#6744a1'],
+ Y:['Yu-Gi-Oh!','#98385c'],O:['One Piece','#b03636'],D:['Digimon','#1759a5'],B:['Dragon Ball Super Fusion World','#087062']
+}
+// YYYYMMDD, game, product, USD (per pack for displays), description, source, optional pack count, display source and published box price.
+const releases=[
+// Day 00 means the publisher has only announced a month.
+[20270100,'B','3rd Anniversary Set',null,'Fusion World anniversary collection.','db'],
+[20270305,'D','Diaboromon · ST-27',31.99,'Advanced Deck.','digList'],
+[20270300,'D','X Antibody · PB-26',88,'Premium Bandai Tamer’s Selection Box. Preorders closed.','digList'],
+[20270600,'D','Royal Knights · PB-27',66,'Premium Bandai battle set.','digList'],
+[20270600,'D','Seven Great Demon Lords · PB-28',55,'Premium Bandai battle set.','digList'],
+[20261106,"U","Bleach · Thousand-Year Blood War",24.99,"Advanced Deck.","ua"],
+[20261113,"U","Bleach · Thousand-Year Blood War Vol. 3",4.99,"North American booster display.","ua34",16],
+[20261120,"V","Future Card Buddyfight · Disaster Force",null,"Title Booster DZ-TB03.","vg",12,"https://www.potomacdist.com/detail.asp?itemid=cfvfcbdfbc"],
+[20261120,"V","Parallactic Fate · DZ-BT17",null,"Seven cards per pack.","vg",16,"https://www.potomacdist.com/detail.asp?itemid=cfvpafabb"],
+[20261127,"Z","Chromatic Ascension · B32",5.99,"Ultra Bout Series 05.","b32",20,"https://rappcollect.com/products/dragon-ball-super-masters-b32-ultra-bout-series-05-chromatic-ascension-booster-box-english"],
+[20261204,"R","Gift of the Rift",109.99,"16 packs from the first five sets, foil runes and an Akali promo.","rift"],
+[20261211,"U","My Hero Academia",4.99,"Special booster release.","ua33",16],
+[20261211,"V","Persona 30th Anniversary",null,"Premium title booster DZ-TBP02.","vg",10,"https://www.potomacdist.com/detail.asp?itemid=cfvp30bb"],
+[20261218,"A","Eternal Ascent · Red / Green",null,"Two-color trial deck.","pal"],
+[20261218,"A","Eternal Ascent · Blue / Purple",null,"Two-color trial deck.","pal"],
+[20270122,"U","Gurren Lagann",4.99,"North American booster display.","ua32",16],
+[20270122,"V","Ghost Meets Gal! · DZ-SS16",null,"Start deck.","vg"],
+[20270122,"V","Lyrical Monasterio · The Legendary Idols!",null,"Lyrical Booster DZ-LBT03.","vg",16,"https://www.potomacdist.com/detail.asp?itemid=cfvlmlibb"],
+[20270129,"G","Blazing Fist · GD07",4.99,"Main series booster.","gun",24,"https://vgmx.com/products/gundam-card-game-blazing-fist-gd07-booster-box"],
+[20270129,"O","East Blue · EB-06",4.99,"Extra booster expansion.","east",24],
+[20270129,"R","Legacy",null,"Region-themed set with a Legends and Battlefields slot.","legacy",24,null,120],
+[20270129,"R","Legacy · Vault Bundle",34.99,"Boxed collection for the sixth set.","rift"],
+[20270129,"R","Legacy · Tryndamere",19.99,"Champion deck with a booster, deck box and playmat.","champ"],
+[20270129,"R","Legacy · Ashe",19.99,"Champion deck with a booster, deck box and playmat.","champ"],
+[20270129,"R","Legacy · Lux",19.99,"Champion deck with a booster, deck box and playmat.","champ"],
+[20270129,"R","Legacy · Garen",19.99,"Champion deck with a booster, deck box and playmat.","champ"],
+[20270130,"A","Eternal Ascent · BP03",null,"Seven cards per pack.","pal",12,"https://tcgsealedalerts.com/blog/palworld-eternal-ascent-sealed-product-preview"],
+[20270205,"U","Umamusume · Pretty Derby",11.99,"Starter deck.","ua"],
+[20270212,"U","Umamusume · Pretty Derby",4.99,"North American booster display.","ua30",16],
+[20270219,"Z","Ultimate Saiyan Power · B33",null,"Ultra Bout Series 06.","b33",20],
+[20270219,"R","Proving Grounds · Second Edition",40,"Learn to play with two to four players.","pg"],
+[20270219,"V","Aruca Domu · Start Deck",null,"Constructed deck for the new series.","vg"],
+[20270219,"V","Yoru Getsudo · Start Deck",null,"Constructed deck for the new series.","vg"],
+[20270226,"G","Cosmic Crisis · EB02",4.99,"Extra booster series.","gun",24,"https://www.midwestcards.com/products/gundam-card-game-eb02-extra-booster-box"],
+[20270305,"V","Descent of the Arcane Guide · VL-BT01",null,"Features all six nations.","vg",16,"https://www.uplay.it/en/gioco-da-tavolo-cardfight---vanguard---vl-bt01-booster-display--16-buste-.html"],
+[20270319,"U","D.Gray-man",4.99,"North American booster display.","ua29",16],
+[20270326,"V","The 26 Vanguards · DZ-SS17",null,"Random Master Decks series.","vg"],
+[20270326,"V","Triple Drive · D Finale",null,"Special Series DZ-SS18.","vg",12,"https://www.southernhobby.com/cardfight-vanguard-divinez-ss18-triple-drive-booster-d-finale-display/p84189/"],
+[20270327,"A","Upgrade Set Vol. 1",null,"Extra Series deck upgrade set.","pal"],
+[20270416,"G","Unicorn Awakening · ST15",39.99,"Gundam Unicorn starter deck.","st15"],
+[20270429,"A","Nightbloom Waltz · BP04",null,"80 card types plus parallel versions.","pal",12,"https://lumiusinc.com/en-ca/collections/new-arrivals/products/pre-order-palworld-official-card-game-nightbloom-waltz-bp04-booster-box"],
+[20270430,"U","Puella Magi Madoka Magica",4.99,"North American booster display.","ua28",16],
+[20270430,"R","The Reckoning",null,"Seventh expansion. 14 cards per pack.","rec",24,null,120],
+[20270430,"R","The Reckoning · Shyvana",19.99,"Champion deck.","rec"],
+[20270430,"R","The Reckoning · Vayne",19.99,"Champion deck.","recDeck"],
+[20270430,"R","The Reckoning · Vault Bundle",34.99,"Six packs in a reusable storage box.","recDeck"],
+[20270521,"U","Mushoku Tensei · Jobless Reincarnation UA54BT",4.99,"North American booster display.","ua27",16],
+[20270611,"U","Arknights",11.99,"Starter deck.","ua"],
+[20270618,"U","Arknights",4.99,"Special booster release.","ua24",16],
+[20270625,"N","Enter Naruto Uzumaki! · NT-01",null,"Launch expansion with 12 cards per pack.","nar",24],
+[20270625,"N","Naruto Uzumaki · Starter Deck",null,"One of three launch decks.","nar"],
+[20270625,"N","Sasuke Uchiha · Starter Deck",null,"One of three launch decks.","nar"],
+[20270625,"N","Gaara · Starter Deck",null,"One of three launch decks.","nar"],
+[20270716,"U","One Punch Man Vol. 2",4.99,"North American booster display.","ua17",16],
+[20270820,"N","Double Pack Set Vol. 1 · DP-01",null,"Tentative distributor date. Two NT-01 packs and a promo.","nar"],
+[20261106,'P','Delta Reign · Elite Trainer Box',49.99,'Mega Evolution expansion box featuring a Kyogre promo.','nov'],
+[20261106,'P','Delta Reign · Booster Bundle',26.94,'Six booster packs from the same set.','nov'],
+[20261106,'P','Delta Reign · Booster',4.49,'Mega Rayquaza ex headlines this expansion.','nov',36,'https://www.wargamesusa.com/products/pokemon-delta-reign-me06-booster-box-display-preorder'],
+[20261106,'P','30th Celebration · Ultra-Premium Collection',179.99,'Anniversary collection available in Day and Night editions. Price per edition.','nov'],
+[20261106,'P','30th Celebration · Ditto Premium Collection',39.99,'A Ditto-themed anniversary collection.','nov'],
+[20261106,'P','30th Celebration · Premium Figure Collection',29.99,'Choose Mew or Mewtwo. Price per figure collection.','nov'],
+[20261113,'L','Beast Gift Box',29.99,'Five boosters and a Beast promo card.','nov'],
+[20261113,'Y','Magnificent Maestros',34.99,'Three five-card packs and a bonus pack with three Secret Rares. Official Tournament Stores launched November 11.','maestros'],
+[20261113,'M','Star Trek · Play Booster',6.99,'For drafting or sealed play.','mtg',30,'https://gogetcards.com/products/mtg-star-trek-play-booster-box'],
+[20261113,'M','Star Trek · Collector Booster',37.99,'Premium cards with special treatments.','mtg',12,'https://k-mythic.com/star-trek-collector-booster-display-english.html'],
+[20261113,'M','Star Trek · Commander Deck',74.99,'One of four ready-to-play multiplayer decks.','mtg'],
+[20261113,'M','Star Trek · Collector’s Edition Commander Deck',159.99,'Premium edition of a single Commander deck.','mtg'],
+[20261113,'M','Star Trek · Bundle',69.99,'Boxed assortment of boosters and play accessories.','mtg'],
+[20261113,'M','Star Trek · Beam Me Up Bundle',99.99,'Special edition Star Trek bundle.','mtg'],
+[20261113,'M','Star Trek · Draft Night',119.99,'A boxed draft experience for four players.','mtg'],
+[20261113,'M','Star Trek · Scene Box',41.99,'Themed cards that form a panoramic illustration.','mtg'],
+[20261120,'P','Delta Reign · Build & Battle Box',21.99,'A starting deck and packs for sealed play.','nov'],
+[20261120,'O','The Dominance of God · OP-18',4.99,'12 cards per pack.','bandai',24,'https://www.wargamesusa.com/products/one-piece-tcg-the-dominance-of-god-booster-box-op-18-24-packs-preorder'],
+[20261120,'O','One Piece Heroines · GC-2026',44.99,'Gift collection spotlighting the women of One Piece.','bandai'],
+[20261120,'O','Double Pack Set Vol. 13 · DP-13',11.99,'Two boosters in a single retail package.','bandai'],
+[20261127,'D','Distancia Cero · LM-09',33,'Limited Card Pack release.','bandai'],
+[20261204,'Y','Glorious Victors',4.49,'Seven cards per pack. Official Tournament Stores launched December 2.','kon',24,'https://www.southernhobby.com/yu-gi-oh-glorious-victors-booster-box/p81647/'],
+[20261204,'D','Alysion · Rubeusdramon ST-25',19.99,'Starter deck featuring Rubeusdramon.','bandai'],
+[20261204,'D','Alysion · Yukinamon ST-26',19.99,'Companion starter deck featuring Yukinamon.','bandai'],
+[20261211,'D','Ignition of X · BT-27',4.99,'Features Royal Knights with X Antibody.','bandai',24,'https://world.digimoncard.com/products/pack/ver27/'],
+[20261211,'O','Illustration Box Vol. 9',22.99,'US release of the ninth illustration collection.','us'],
+[20261211,'O','Illustration Box Vol. 10',22.99,'Companion illustration collection to Vol. 9.','us'],
+[20261218,'B','Reach the God · FB12',4.99,'Fusion World expansion with 12 cards per pack.','bandai',24,'https://www.jtoys.com.au/product/dragon-ball-super-card-game-fusion-world-fb12-reach-the-god-booster-box/'],
+[20261218,'O','Baroque Works · ST-38',16.99,'Starter deck themed around the Baroque Works organization.','bandai'],
+[20261218,'O','The Desert Princess and the Pirates · ST-37',16.99,'Starter deck led by Monkey D. Luffy.','decks'],
+[20270115,'B','Story Booster 02 · ST02',5.99,'12 cards per pack. Display count from retailer listing.','story',20,'https://www.88cardhouse.com/collections/dragon-ball-super/products/dragon-ball-fusion-world-english-sb-02-story-booster-vol-2-booster-box-pre-order'],
+[20270122,'D','Malevolent VII · EX-14',4.99,'Extra booster from the EX series.','dig',24],
+[20270122,'B','The Saiyan Raised on Earth · FS13',15.99,'Goku starter deck built around Ki.','db'],
+[20270122,'B','The Prince of Saiyan · FS14',15.99,'Vegeta starter deck with Evolve cards.','db'],
+[20270129,'Y','Immortal Phoenix',4.49,'Core booster expansion.','phoenix',24,'https://yugipedia.com/wiki/IMPH'],
+[20270205,'F','Armory Deck · Min, Genius',39.90,'Classic Constructed deck with weapon and equipment.','min'],
+[20270205,'F','Silver Age · Outbreak',19.90,'Mortimer or α-01 deck with one booster. Price per deck.','fab'],
+[20270205,'M','Nauctis · The Sunken Realm Booster',5.49,'Explore Magic’s underwater plane. Includes a box topper per display.','nau',30],
+[20270205,'M','Nauctis · Collector Booster',26.99,'Premium treatments from The Sunken Realm.','nau',12],
+[20270205,'M','Nauctis · Commander Deck',49.99,'Ready for multiplayer Commander. Price per deck.','nau'],
+[20270205,'M','Nauctis · Premium Edition Commander Deck',79.99,'Premium version of a single deck.','nau'],
+[20270205,'M','Nauctis · Bundle',57.99,'Boxed assortment for The Sunken Realm.','nau'],
+[20270205,'M','Nauctis · Secret Lair Bundle',89.99,'Special bundle featuring Secret Lair cards.','nau'],
+[20270205,'M','Nauctis · Draft Night',89.99,'A boxed draft for four players.','nau'],
+[20270206,'P','Flowing Fists · Booster',4.49,'Mega Lucario Z ex headlines this set. Standard US display.','flow',36],
+[20270206,'P','Flowing Fists · Elite Trainer Box',49.99,'Standard edition with boosters and play accessories.','flow'],
+[20270206,'P','Flowing Fists · Booster Bundle',26.94,'Six packs from the expansion.','flow'],
+[20270212,'L','Into the Inkdark',5.99,'The fifteenth Disney Lorcana expansion.','ink',24],
+[20270212,'F','Outbreak',null,'16 cards per English pack. Pack price averaged from display MSRP.','fab',24,null,129.99],
+[20270226,'Y','HERO Force · All-Foil Edition',19.99,'A foil Structure Deck.','hero'],
+[20270305,'O','Come In, World · OP-19',4.99,'Twelve cards per pack.','op',24],
+[20270312,'D','Abyss of X · BT-28',4.99,'110 card types with 12 cards per pack.','abyss',24],
+[20270312,'B','Super Awakening · FB13',4.99,'Fusion World booster expansion.','db',24,'https://cardlandmarket.com/products/dragon-ball-super-fusion-world-super-awakening-booster-box-fb13-english'],
+[20270402,'F','Mastery Pack Brute',null,'Two new heroes and Brute support. Pack price averaged from display MSRP.','br',12,null,89.90],
+[20270409,'M','Marvel · Darkhold Destiny',null,'Universes Beyond expansion. Product lineup pending.','magic'],
+[20270430,'Y','Pride and Soul',4.49,'Kaiba’s dragons return in this core set.','pride',24,'https://www.southernhobby.com/ccg-s/yu-gi-oh-/yu-pride-and-soul-booster-box/c13_193/p85011/-cp/'],
+[20270604,'M','Kamigawa · Titanbreach',null,'Return to Kamigawa. Product lineup pending.','magic'],
+[20271001,'M','Zhalfir',null,'Magic expansion set on Zhalfir. Product lineup pending.','magic']
+]
+const game=document.querySelector('#game'), query=document.querySelector('#query')
+for(const [id,[name]] of Object.entries(games).sort((a,b)=>a[1][0].localeCompare(b[1][0]))) game.add(new Option(name,id))
+const picker=document.querySelector('#month')
+const tabs=document.querySelectorAll('[data-period]')
+const weeks=document.querySelector('#weeks')
+const money=value=>'$'+value.toFixed(2)
+const todayKey=()=>{
+ const now=new Date()
+ return now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate()
+}
+let today=todayKey(), period='upcoming'
+function productRow([date,id,name,price,desc,source,packs,boxSource,box]){
+ const [title,color]=games[id]
+ const iso=String(date).replace(/(....)(..)(..)/,'$1-$2-$3')
+ const weekday=date%100?new Date(iso+'T12:00').toLocaleDateString('en-US',{weekday:'short'}):'TBD'
+ const url=sources[source]
+ const amount=box?'≈'+money(box/packs)+' / '+money(box):
+  price===null?'Price pending':packs?money(price)+' / '+money(Math.round(price*100)*packs/100):money(price)
+ const basis=source==='nov'||source==='flow'?'Reported':'MSRP'
+ const label=box?'Avg. pack / Box MSRP':price===null?'':packs?'Pack / Box (est.)':basis
+ const product=packs?name+(name.endsWith('Booster')?' Box':' · Booster Box'):name
+ const detail=packs?'<a href="'+(boxSource||url)+'" target="_blank" rel="noopener">'+packs+' packs per box ↗</a>':''
+ const link=packs&&!box&&price!==null?(basis==='Reported'?'Reported pack price':'Pack MSRP'):'Source'
+ return `<article><time datetime="${date%100?iso:iso.slice(0,7)}">${weekday.toUpperCase()}<strong>${date%100||'–'}</strong></time>
+ <div class="info"><em style="--color:${color}">${title}</em><b>${product}</b><small>${desc}</small>${detail}</div>
+ <div class="price">${amount}<small>${label}</small><a href="${url}" target="_blank" rel="noopener">${link} ↗</a></div></article>`
+}
+function render(){
+ const upcoming=period==='upcoming'
+ tabs.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.period===period))
+ const rows=releases.filter(([date,id,name,,desc])=>
+  (date%100?date>=today:date>=today-today%100)===upcoming && (!game.value||game.value===id) &&
+  [games[id][0],name,desc].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()))
+  .sort((a,b)=>upcoming?a[0]-b[0]:b[0]-a[0])
+ const monthKey=row=>Math.floor(row[0]/100)
+ const months=[...new Set(rows.map(monthKey))]
+ const monthName=m=>new Date(Math.floor(m/100),m%100-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})
+ const selected=Number(picker.value)
+ picker.replaceChildren(new Option('All months',''))
+ for(const m of months)picker.add(new Option(monthName(m),m))
+ if(months.includes(selected))picker.value=selected
+ const visible=rows.filter(row=>!picker.value||monthKey(row)===Number(picker.value))
+ document.querySelector('output').textContent=visible.length+' listing'+(visible.length===1?'':'s')
+ let html=''
+ for(const m of months){
+  const entries=visible.filter(row=>monthKey(row)===m)
+  if(!entries.length)continue
+  const year=Math.floor(m/100), month=m%100
+  const last=new Date(year,month,0).getDate()
+  const short=new Date(year,month-1,1).toLocaleDateString('en-US',{month:'short'})
+  const groups=[]
+  for(let start=1;start<=last;){
+   const end=Math.min(last,start+6-new Date(year,month-1,start).getDay())
+   const items=entries.filter(([date])=>date%100>=start&&date%100<=end)
+   if(items.length || (picker.value&&!query.value&&!game.value&&(upcoming?m*100+end>=today:m*100+start<today))){
+    const range=short+' '+start+(end===start?'':'–'+end)
+    groups.push(`<details open><summary>${range}<small>${items.length} listed</small></summary>${items.map(productRow).join('')||'<div class="empty">No releases recorded this week.</div>'}</details>`)
+   }
+   start=end+1
+  }
+  html+='<h2>'+monthName(m)+'<span>'+entries.length+' listed</span></h2>'+(upcoming?groups:groups.reverse()).join('')
+  const pending=entries.filter(([date])=>date%100===0)
+  if(pending.length)html+='<details open><summary>Exact date pending<small>'+pending.length+' listed</small></summary>'+pending.map(productRow).join('')+'</details>'
+ }
+ weeks.innerHTML=html||'<div class="empty">No '+period+' releases found. Try another game, search or tab.</div>'
+}
+tabs.forEach(btn=>btn.onclick=()=>{period=btn.dataset.period;picker.value='';render()})
+game.onchange=query.oninput=picker.onchange=render
+function refreshDay(){
+ const current=todayKey()
+ if(current!==today){today=current;render()}
+}
+window.addEventListener('focus',refreshDay)
+setInterval(refreshDay,60000)
+render()
+</script>
+</html>
