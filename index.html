@@ -32,7 +32,10 @@ time{width:48px;text-align:center;font-size:11px;letter-spacing:1px;color:#52676
 time strong{display:block;font-size:23px;letter-spacing:-1px;color:#193738}
 .info{flex:1}
 b{font-size:17px;display:block;letter-spacing:-.3px;margin:3px 0}
-em{font:700 11px system-ui;letter-spacing:1px;text-transform:uppercase;color:var(--color)}
+.game h3{display:flex;align-items:center;gap:10px;margin:0;padding:13px 18px;background:#f7f9f7;border-top:1px solid #dae1db;color:var(--color);font-size:16px}
+.game h3:before{content:'';width:5px;height:20px;border-radius:3px;background:currentColor}
+.game h3 small{margin-left:auto;font-weight:500;font-size:12px;white-space:nowrap}
+.game+.game{border-top:3px solid #e8efe9}
 .price{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .price small,a{display:block;font-size:12px;font-weight:500}
 a{color:#246965;text-underline-offset:3px;margin-top:5px}
@@ -267,7 +270,6 @@ const todayKey=()=>{
 }
 let today=todayKey(), period='upcoming'
 function productRow([date,id,name,price,desc,source,packs,boxSource,box]){
- const [title,color]=games[id]
  const iso=String(date).replace(/(....)(..)(..)/,'$1-$2-$3')
  const weekday=date%100?new Date(iso+'T12:00').toLocaleDateString('en-US',{weekday:'short'}):'TBD'
  const url=sources[source]
@@ -279,17 +281,29 @@ function productRow([date,id,name,price,desc,source,packs,boxSource,box]){
  const detail=packs?'<a href="'+(boxSource||url)+'" target="_blank" rel="noopener">'+packs+' packs per box ↗</a>':''
  const link=packs&&!box&&price!==null?(basis==='Reported'?'Reported pack price':'Pack MSRP'):'Source'
  return `<article><time datetime="${date%100?iso:iso.slice(0,7)}">${weekday.toUpperCase()}<strong>${date%100||'–'}</strong></time>
- <div class="info"><em style="--color:${color}">${title}</em><b>${product}</b><small>${desc}</small>${detail}</div>
+ <div class="info"><b>${product}</b><small>${desc}</small>${detail}</div>
  <div class="price">${amount}<small>${label}</small><a href="${url}" target="_blank" rel="noopener">${link} ↗</a></div></article>`
 }
 function eventRow([date,id,name,,label,url,start,end]){
- const [title,color]=games[id]
  const format=d=>new Date(Math.floor(d/10000),Math.floor(d/100)%100-1,d%100).toLocaleDateString('en-US',{month:'short',day:'numeric'})
  const range=end?format(start)+' – '+format(end):'Starts '+format(start)
  const active=start<=today&&today<=(end||start)
  return `<article class="event"><time>EVENT<strong>${date%100}</strong></time>
- <div class="info"><em style="--color:${color}">${title}</em><b>${name}</b><span>${label}</span><small>${active?'Happening now':end?'Event window':'Opening date'}</small></div>
+ <div class="info"><b>${name}</b><span>${label}</span><small>${active?'Happening now':end?'Event window':'Opening date'}</small></div>
  <div class="price">${range}<a href="${url}" target="_blank" rel="noopener">Event details ↗</a></div></article>`
+}
+function groupByGame(items,eventSet){
+ const sections=new Map()
+ for(const row of items){
+  const id=row[1]
+  if(!sections.has(id))sections.set(id,[])
+  sections.get(id).push(row)
+ }
+ return Array.from(sections,([id,rows])=>{
+  const [title,color]=games[id]
+  const body=rows.map(row=>eventSet.has(row)?eventRow(row):productRow(row)).join('')
+  return `<section class="game"><h3 style="--color:${color}">${title}<small>${rows.length} listing${rows.length===1?'':'s'}</small></h3>${body}</section>`
+ }).join('')
 }
 function render(){
  const upcoming=period==='upcoming'
@@ -328,13 +342,13 @@ function render(){
    const items=entries.filter(([date])=>date%100>=start&&date%100<=end)
    if(items.length || (picker.value&&!query.value&&!game.value&&(upcoming?m*100+end>=today:m*100+start<today))){
     const range=short+' '+start+(end===start?'':'–'+end)
-    groups.push(`<details open><summary>${range}<small>${items.length} listed</small></summary>${items.map(row=>eventSet.has(row)?eventRow(row):productRow(row)).join('')||'<div class="empty">No matching listings this week.</div>'}</details>`)
+    groups.push(`<details open><summary>${range}<small>${items.length} listed</small></summary>${groupByGame(items,eventSet)||'<div class="empty">No matching listings this week.</div>'}</details>`)
    }
    start=end+1
   }
   html+='<h2>'+monthName(m)+'<span>'+entries.length+' listed</span></h2>'+(upcoming?groups:groups.reverse()).join('')
   const pending=entries.filter(([date])=>date%100===0)
-  if(pending.length)html+='<details open><summary>Exact date pending<small>'+pending.length+' listed</small></summary>'+pending.map(productRow).join('')+'</details>'
+  if(pending.length)html+='<details open><summary>Exact date pending<small>'+pending.length+' listed</small></summary>'+groupByGame(pending,eventSet)+'</details>'
  }
  weeks.innerHTML=html||'<div class="empty">No '+period+' releases found. Try another game, search or tab.</div>'
 }
